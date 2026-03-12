@@ -1,0 +1,53 @@
+MIT License - Uso Comercial Restringido
+
+Copyright (c) 2025 César Bogado
+
+HVAC Pro Calculator - Sistema Profesional de Diagnóstico de Refrigeración
+
+Por la presente se concede permiso, libre de cargos, a cualquier persona que obtenga 
+una copia de este software y de los archivos de documentación asociados (el "Software"), 
+para utilizar el Software con las siguientes restricciones:
+
+PERMISOS:
+✓ Uso personal y profesional del software
+✓ Modificación para uso personal
+✓ Instalación en dispositivos propios
+
+RESTRICCIONES:
+✗ No se permite la distribución comercial sin autorización expresa del autor
+✗ No se permite la venta o reventa del software
+✗ No se permite eliminar o modificar los créditos del autor
+✗ No se permite crear trabajos derivados para distribución pública sin autorización
+
+CONDICIONES:
+- El aviso de copyright y esta declaración de permisos deben incluirse en todas 
+  las copias o partes sustanciales del Software.
+- Cualquier redistribución debe mantener intactos los créditos originales del autor.
+- El uso comercial requiere autorización previa por escrito del autor.
+
+DESCARGO DE RESPONSABILIDAD:
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O 
+IMPLÍCITA, INCLUYENDO PERO NO LIMITADO A LAS GARANTÍAS DE COMERCIABILIDAD, 
+IDONEIDAD PARA UN PROPÓSITO PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO LOS 
+AUTORES O TITULARES DEL COPYRIGHT SERÁN RESPONSABLES DE NINGUNA RECLAMACIÓN, 
+DAÑOS U OTRA RESPONSABILIDAD, YA SEA EN UNA ACCIÓN DE CONTRATO, AGRAVIO O 
+CUALQUIER OTRO MOTIVO, QUE SURJA DE O EN CONEXIÓN CON EL SOFTWARE O EL USO 
+U OTROS TRATOS EN EL SOFTWARE.
+
+NOTAS IMPORTANTES:
+- Los diagnósticos proporcionados por el software son herramientas de apoyo y 
+  deben ser verificados por técnicos certificados.
+- El autor no se hace responsable por diagnósticos incorrectos o daños causados 
+  por el uso inadecuado del software.
+- Es responsabilidad del usuario verificar la precisión de los cálculos y seguir 
+  las mejores prácticas de la industria.
+
+---
+
+Desarrollado por: César Bogado
+Año: 2025
+Versión: 1.0.0
+
+Para consultas sobre licencias comerciales o permisos especiales, contactar al autor.
+
+Todos los derechos reservados.

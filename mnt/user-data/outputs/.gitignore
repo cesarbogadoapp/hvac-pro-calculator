@@ -1,0 +1,43 @@
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Dependencias de Node.js (si llegas a usar)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Archivos de prueba y temporales
+*.tmp
+*.temp
+*.log
+test/
+tests/
+
+# Archivos de respaldo
+*.backup
+*-backup.*
+*.bak
+
+# Variables de entorno (si usas)
+.env
+.env.local
+.env.*.local
+
+# Build y distribución (si usas bundlers)
+dist/
+build/
+*.zip
+*.tar.gz
+
+# Netlify
+.netlify/

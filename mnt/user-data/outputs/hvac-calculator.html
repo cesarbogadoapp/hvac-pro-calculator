@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HVAC Pro Calculator</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Calculadora profesional de diagnóstico de refrigeración - SH y SC">
+    <meta name="theme-color" content="#FF6B35">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HVAC Pro">
+    <!-- <link rel="manifest" href="manifest.json"> --> <!-- Descomentar cuando uses servidor local -->
+    
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23FF6B35'/><path d='M256 100 L350 200 L300 250 L400 300 L350 400 L200 350 L150 400 L100 300 L200 250 L150 200 Z' fill='white'/></svg>">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF6B35;
+            --primary-dark: #E55A2B;
+            --secondary: #004E89;
+            --success: #06D6A0;
+            --warning: #FFD23F;
+            --danger: #EF476F;
+            --dark: #1A1A2E;
+            --dark-bg: #16213E;
+            --card-bg: #0F1419;
+            --text: #E8E8E8;
+            --text-dim: #A8A8B0;
+            --border: #2A3F5F;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, #0F1419 0%, #1A1A2E 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 10px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, transparent 1px, transparent 2px, rgba(255,255,255,0.03) 3px),
+                repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, transparent 1px, transparent 2px, rgba(255,255,255,0.03) 3px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--primary);
+            background: linear-gradient(90deg, transparent, rgba(255,107,53,0.1), transparent);
+        }
+
+        h1 {
+            font-size: clamp(24px, 6vw, 42px);
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(255,107,53,0.5);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(11px, 2.5vw, 14px);
+            color: var(--text-dim);
+            letter-spacing: 2px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 6px 25px rgba(255,107,53,0.2);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-left: 4px solid var(--primary);
+            padding-left: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, input {
+            background: var(--dark-bg);
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            padding: 12px 15px;
+            color: var(--text);
+            font-size: 16px;
+            font-family: 'Share Tech Mono', monospace;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255,107,53,0.2);
+        }
+
+        .warning-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,210,63,0.2);
+            border: 1px solid var(--warning);
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--warning);
+            margin-top: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: 8px;
+            padding: 16px 32px;
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255,107,53,0.3);
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255,107,53,0.5);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--secondary), #003666);
+            box-shadow: 0 4px 15px rgba(0,78,137,0.3);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 6px 20px rgba(0,78,137,0.5);
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .result-box {
+            background: var(--dark-bg);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .result-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .result-value {
+            font-size: 32px;
+            font-weight: 700;
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--primary);
+        }
+
+        .result-unit {
+            font-size: 16px;
+            color: var(--text-dim);
+            margin-left: 4px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--dark-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .status-light {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            box-shadow: 0 0 20px currentColor;
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .status-light.green {
+            background: var(--success);
+            color: var(--success);
+        }
+
+        .status-light.yellow {
+            background: var(--warning);
+            color: var(--warning);
+        }
+
+        .status-light.red {
+            background: var(--danger);
+            color: var(--danger);
+        }
+
+        .status-text {
+            flex: 1;
+        }
+
+        .status-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .status-desc {
+            font-size: 14px;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        .diagnosis {
+            background: linear-gradient(135deg, rgba(0,78,137,0.2), rgba(0,78,137,0.05));
+            border: 2px solid var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .diagnosis-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .diagnosis-text {
+            font-size: 15px;
+            line-height: 1.8;
+            color: var(--text);
+            white-space: pre-line;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .chart-container {
+            background: var(--dark-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .history-item {
+            background: var(--dark-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .history-item:hover {
+            border-color: var(--primary);
+        }
+
+        .history-badge {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-small {
+            padding: 10px 16px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .result-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            .btn {
+                font-size: 16px;
+                padding: 14px 24px;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>
+                <svg style="width: 40px; height: 40px; vertical-align: middle; margin-right: 10px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                </svg>
+                HVAC PRO
+            </h1>
+            <div class="subtitle">Sistema de Diagnóstico de Refrigeración</div>
+            <a href="como-instalar.html" style="display: inline-block; margin-top: 10px; color: #FFD23F; text-decoration: none; font-size: 13px; padding: 8px 15px; border: 1px solid #FFD23F; border-radius: 6px; transition: all 0.3s;">
+                <svg style="width: 14px; height: 14px; vertical-align: middle; margin-right: 5px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                INSTALAR EN MÓVIL
+            </a>
+        </header>
+
+        <!-- Input Card -->
+        <div class="card">
+            <div class="card-title">
+                <svg style="width: 18px; height: 18px; vertical-align: middle; margin-right: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="20" x2="12" y2="10"></line>
+                    <line x1="18" y1="20" x2="18" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="16"></line>
+                </svg>
+                Datos del Sistema
+            </div>
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="refrigerant">Refrigerante</label>
+                    <select id="refrigerant">
+                        <option value="R32">R-32 (Eficiente)</option>
+                        <option value="R410A">R-410A (Residencial)</option>
+                        <option value="R22">R-22 (Legacy)</option>
+                        <option value="R404A">R-404A (Comercial)</option>
+                        <option value="R134a">R-134a (Automotriz)</option>
+                        <option value="R290">R-290 (Propano)</option>
+                        <option value="R600a">R-600a (Isobutano)</option>
+                    </select>
+                    <div id="flammableWarning" style="display: none;" class="warning-badge">
+                        <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                        GAS INFLAMABLE - Manipular con precaución
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="lowPressure">Presión Baja (PSI)</label>
+                    <input type="number" id="lowPressure" placeholder="ej: 120" step="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="highPressure">Presión Alta (PSI) <span style="font-size: 11px; color: var(--text-dim);">(Opcional para split)</span></label>
+                    <input type="number" id="highPressure" placeholder="ej: 350 o dejar vacío" step="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="suctionTemp">Temp. Caño Succión (°C)</label>
+                    <input type="number" id="suctionTemp" placeholder="ej: 12" step="0.1">
+                </div>
+
+                <div class="form-group">
+                    <label for="liquidTemp">Temp. Caño Líquido (°C)</label>
+                    <input type="number" id="liquidTemp" placeholder="ej: 38" step="0.1">
+                </div>
+
+                <div class="form-group">
+                    <label for="ambientTemp">Temp. Ambiente Exterior (°C) <span style="font-size: 11px; color: var(--text-dim);">(Si no hay presión alta)</span></label>
+                    <input type="number" id="ambientTemp" placeholder="ej: 30" step="0.1">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <button class="btn" onclick="calculate()">
+                    <svg style="width: 20px; height: 20px; vertical-align: middle; margin-right: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    CALCULAR DIAGNÓSTICO
+                </button>
+                <button class="btn btn-secondary" onclick="clearForm()">
+                    <svg style="width: 20px; height: 20px; vertical-align: middle; margin-right: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                    LIMPIAR CAMPOS
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results" class="results">
+            <!-- Temperature Results -->
+            <div class="card">
+                <div class="card-title">
+                    <svg style="width: 18px; height: 18px; vertical-align: middle; margin-right: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+                    </svg>
+                    Temperaturas de Saturación
+                </div>
+                <div class="result-grid">
+                    <div class="result-box">
+                        <div class="result-label">Temp. Evaporación</div>
+                        <div class="result-value" id="evapTemp">--<span class="result-unit">°C</span></div>
+                    </div>
+                    <div class="result-box">
+                        <div class="result-label">Temp. Condensación</div>
+                        <div class="result-value" id="condTemp">--<span class="result-unit">°C</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SH/SC Results -->
+            <div class="card">
+                <div class="card-title">
+                    <svg style="width: 18px; height: 18px; vertical-align: middle; margin-right: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                    Sobrecalentamiento y Subenfriamiento
+                </div>
+                <div class="result-grid">
+                    <div class="result-box">
+                        <div class="result-label">Sobrecalentamiento (SH)</div>
+                        <div class="result-value" id="shValue">--<span class="result-unit">°C</span></div>
+                        <div id="shStatus" style="margin-top: 10px; font-size: 12px;"></div>
+                    </div>
+                    <div class="result-box">
+                        <div class="result-label">Subenfriamiento (SC)</div>
+                        <div class="result-value" id="scValue">--<span class="result-unit">°C</span></div>
+                        <div id="scStatus" style="margin-top: 10px; font-size: 12px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Indicator -->
+            <div class="card">
+                <div class="status-indicator">
+                    <div class="status-light" id="statusLight"></div>
+                    <div class="status-text">
+                        <div class="status-title" id="statusTitle">Estado del Sistema</div>
+                        <div class="status-desc" id="statusDesc">Analizando parámetros...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diagnosis -->
+            <div class="diagnosis">
+                <div class="diagnosis-title">
+                    <svg style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    Diagnóstico Técnico
+                </div>
+                <div class="diagnosis-text" id="diagnosisText"></div>
+            </div>
+
+            <!-- Chart -->
+            <div class="card">
+                <div class="card-title">
+                    <svg style="width: 18px; height: 18px; vertical-align: middle; margin-right: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Análisis Visual
+                </div>
+                <div class="chart-container">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="btn-group">
+                <button class="btn btn-secondary btn-small" onclick="exportPDF()">
+                    <svg style="width: 14px; height: 14px; vertical-align: middle; margin-right: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    Exportar PDF
+                </button>
+                <button class="btn btn-secondary btn-small" onclick="saveToHistory()">
+                    <svg style="width: 14px; height: 14px; vertical-align: middle; margin-right: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    Guardar
+                </button>
+                <button class="btn btn-secondary btn-small" onclick="showHistory()">
+                    <svg style="width: 14px; height: 14px; vertical-align: middle; margin-right: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="8" y1="6" x2="21" y2="6"></line>
+                        <line x1="8" y1="12" x2="21" y2="12"></line>
+                        <line x1="8" y1="18" x2="21" y2="18"></line>
+                        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
+                    Historial
+                </button>
+            </div>
+        </div>
+
+        <!-- History Card -->
+        <div id="historyCard" class="card" style="display: none;">
+            <div class="card-title">
+                <svg style="width: 18px; height: 18px; vertical-align: middle; margin-right: 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                </svg>
+                Historial de Mediciones
+            </div>
+            <div id="historyList"></div>
+            <button class="btn btn-secondary btn-small" onclick="clearHistory()" style="margin-top: 15px;">
+                <svg style="width: 14px; height: 14px; vertical-align: middle; margin-right: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                Limpiar Historial
+            </button>
+        </div>
+    </div>
+
+    <footer style="background: linear-gradient(135deg, #0F1419, #1A1A2E); border-top: 2px solid #FF6B35; padding: 30px 20px; margin-top: 40px; text-align: center;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="margin-bottom: 15px;">
+                <svg style="width: 50px; height: 50px; margin-bottom: 10px;" viewBox="0 0 24 24" fill="none" stroke="#FF6B35" stroke-width="2">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                </svg>
+            </div>
+            <div style="font-family: 'Rajdhani', sans-serif; font-size: 16px; color: #E8E8E8; margin-bottom: 10px;">
+                <strong style="color: #FF6B35;">HVAC Pro Calculator</strong>
+            </div>
+            <div style="font-family: 'Share Tech Mono', monospace; font-size: 13px; color: #A8A8B0; margin-bottom: 15px;">
+                Sistema Profesional de Diagnóstico de Refrigeración
+            </div>
+            <div style="border-top: 1px solid #2A3F5F; padding-top: 15px; margin-top: 15px;">
+                <div style="font-size: 14px; color: #E8E8E8; margin-bottom: 8px;">
+                    Desarrollado por <strong style="color: #FF6B35;">César Bogado</strong>
+                </div>
+                <div style="font-size: 12px; color: #A8A8B0;">
+                    © 2025 Todos los derechos reservados
+                </div>
+            </div>
+            <div style="margin-top: 15px; font-size: 11px; color: #6B7280;">
+                Versión 1.0.0 | PWA Instalable
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Tablas PT para cada refrigerante (PSI → °C)
+        // Rangos técnicos específicos verificados para uso profesional
+        const refrigerantData = {
+            R22: {
+                low: [
+                    [50, -5], [55, -3], [60, -2], [65, 0], [70, 1], [75, 2], [80, 4], [85, 6], [90, 7]
+                ],
+                high: [
+                    [200, 33], [210, 34], [220, 35], [230, 36], [240, 37], [250, 39], [260, 40], [270, 42], [280, 43]
+                ],
+                shRange: [8, 12],
+                scRange: [-1, 5],
+                name: "R-22 (Legacy)",
+                type: "expansion"
+            },
+            R410A: {
+                low: [
+                    [90, -3], [100, 0], [110, 2], [120, 5], [130, 8], [140, 11], [150, 14], [160, 17], [170, 19]
+                ],
+                high: [
+                    [300, 38], [320, 41], [340, 43], [360, 45], [380, 48], [390, 50], [400, 51], [420, 55], [440, 58], [450, 60], [460, 61], [480, 64]
+                ],
+                shRange: [8, 12],
+                scRange: [5, 10],
+                name: "R-410A (Residencial)",
+                type: "expansion"
+            },
+            R32: {
+                low: [
+                    [90, -3], [100, 0], [110, 2], [120, 5], [130, 8], [140, 11], [150, 14], [160, 17], [170, 19]
+                ],
+                high: [
+                    [300, 38], [320, 41], [340, 43], [360, 45], [380, 48], [390, 50], [400, 51], [420, 55], [440, 58], [450, 60], [460, 61], [480, 64]
+                ],
+                shRange: [8, 12],
+                scRange: [5, 10],
+                name: "R-32 (Eficiente - INFLAMABLE)",
+                type: "expansion"
+            },
+            R404A: {
+                low: [
+                    [60, -10], [70, -6], [80, -2], [90, 0], [100, 2], [110, 5], [120, 7]
+                ],
+                high: [
+                    [200, 29], [220, 32], [240, 35], [260, 38], [280, 40], [300, 43]
+                ],
+                shRange: [8, 12],
+                scRange: [0, 5],
+                name: "R-404A (Comercial)",
+                type: "expansion"
+            },
+            R134a: {
+                low: [
+                    [20, -12], [25, -10], [30, -8], [35, -5], [40, -2], [45, 0], [50, 2], [55, 4]
+                ],
+                high: [
+                    [120, 35], [130, 36], [140, 38], [150, 39], [160, 40], [170, 41], [180, 42], [190, 43], [200, 44], [210, 45]
+                ],
+                shRange: [8, 12],
+                scRange: [0, 5],
+                name: "R-134a (Automotriz)",
+                type: "expansion"
+            },
+            R290: {
+                low: [
+                    [35, -14], [40, -12], [45, -10], [50, -8], [55, -6], [60, -4], [65, -2]
+                ],
+                high: [
+                    [160, 32], [170, 34], [180, 35], [190, 36], [200, 37], [210, 38], [220, 40], [230, 41], [240, 42], [250, 44]
+                ],
+                shRange: [4, 8],
+                scRange: [0, 5],
+                name: "R-290 (Propano - INFLAMABLE)",
+                type: "capillary"
+            },
+            R600a: {
+                low: [
+                    [15, -12], [20, -10], [25, -8], [30, -5], [35, -2], [40, 0], [45, 2]
+                ],
+                high: [
+                    [100, 28], [110, 30], [120, 32], [130, 33], [140, 35], [150, 37], [160, 38], [170, 39], [180, 40], [190, 42]
+                ],
+                shRange: [2, 6],
+                scRange: [0, 3],
+                name: "R-600a (Isobutano - INFLAMABLE)",
+                type: "capillary"
+            }
+        };
+
+        const flammableGases = ['R32', 'R290', 'R600a'];
+        let currentChart = null;
+
+        // Update warning when refrigerant changes
+        document.getElementById('refrigerant').addEventListener('change', function() {
+            const warning = document.getElementById('flammableWarning');
+            const refrigerant = this.value;
+            const data = refrigerantData[refrigerant];
+            
+            // Mostrar/ocultar advertencia de gases inflamables
+            if (flammableGases.includes(refrigerant)) {
+                warning.style.display = 'flex';
+            } else {
+                warning.style.display = 'none';
+            }
+            
+            // Mostrar información de rangos de presión (opcional)
+            console.log(`Refrigerante seleccionado: ${data.name}`);
+            console.log(`Rango presión baja: ${data.low[0][0]} - ${data.low[data.low.length-1][0]} PSI`);
+            console.log(`Rango presión alta: ${data.high[0][0]} - ${data.high[data.high.length-1][0]} PSI`);
+        });
+
+        function clearForm() {
+            // Limpiar campos de entrada
+            document.getElementById('lowPressure').value = '';
+            document.getElementById('highPressure').value = '';
+            document.getElementById('suctionTemp').value = '';
+            document.getElementById('liquidTemp').value = '';
+            document.getElementById('ambientTemp').value = '';
+            
+            // Ocultar resultados con animación
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.classList.remove('active');
+            
+            // Scroll suave hacia el formulario
+            document.querySelector('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            // Mensaje opcional en consola
+            console.log('Formulario limpiado - Listo para nuevo cálculo');
+        }
+
+        function interpolate(pressure, table) {
+            // Validación de entrada
+            if (!pressure || !table || table.length === 0) {
+                console.error('Datos inválidos para interpolación');
+                return null;
+            }
+
+            // Si la presión está exactamente en un punto de la tabla, devolverla directamente
+            for (let i = 0; i < table.length; i++) {
+                if (Math.abs(pressure - table[i][0]) < 0.001) {
+                    return table[i][1];
+                }
+            }
+
+            // Interpolación lineal entre dos puntos
+            for (let i = 0; i < table.length - 1; i++) {
+                if (pressure >= table[i][0] && pressure <= table[i + 1][0]) {
+                    const p1 = table[i][0];
+                    const t1 = table[i][1];
+                    const p2 = table[i + 1][0];
+                    const t2 = table[i + 1][1];
+                    
+                    // Fórmula de interpolación lineal: T = T1 + (T2-T1) * (P-P1)/(P2-P1)
+                    const interpolatedTemp = t1 + (t2 - t1) * (pressure - p1) / (p2 - p1);
+                    return interpolatedTemp;
+                }
+            }
+
+            // Extrapolación para valores fuera del rango de la tabla
+            if (pressure < table[0][0]) {
+                // Extrapolación usando los dos primeros puntos
+                const p1 = table[0][0];
+                const t1 = table[0][1];
+                const p2 = table[1][0];
+                const t2 = table[1][1];
+                const slope = (t2 - t1) / (p2 - p1);
+                const extrapolatedTemp = t1 + slope * (pressure - p1);
+                
+                console.warn(`Presión ${pressure} PSI está por debajo del rango de la tabla (mín: ${table[0][0]} PSI). Usando extrapolación.`);
+                return extrapolatedTemp;
+            }
+            
+            if (pressure > table[table.length - 1][0]) {
+                // Extrapolación usando los dos últimos puntos
+                const p1 = table[table.length - 2][0];
+                const t1 = table[table.length - 2][1];
+                const p2 = table[table.length - 1][0];
+                const t2 = table[table.length - 1][1];
+                const slope = (t2 - t1) / (p2 - p1);
+                const extrapolatedTemp = t2 + slope * (pressure - p2);
+                
+                console.warn(`Presión ${pressure} PSI está por encima del rango de la tabla (máx: ${table[table.length - 1][0]} PSI). Usando extrapolación.`);
+                return extrapolatedTemp;
+            }
+            
+            return null;
+        }
+
+        function calculate() {
+            const refrigerant = document.getElementById('refrigerant').value;
+            const lowPressure = parseFloat(document.getElementById('lowPressure').value);
+            const highPressure = parseFloat(document.getElementById('highPressure').value);
+            const suctionTemp = parseFloat(document.getElementById('suctionTemp').value);
+            const liquidTemp = parseFloat(document.getElementById('liquidTemp').value);
+            const ambientTemp = parseFloat(document.getElementById('ambientTemp').value);
+
+            // Modo estimado: sin presión de alta
+            const estimatedMode = isNaN(highPressure) || highPressure === 0 || highPressure === null;
+
+            // Validación de datos de entrada obligatorios
+            if (isNaN(lowPressure) || isNaN(suctionTemp) || isNaN(liquidTemp)) {
+                alert('Por favor completa: Presión Baja, Temp. Succión y Temp. Líquido');
+                return;
+            }
+
+            // Si está en modo estimado, requiere temperatura ambiente
+            if (estimatedMode && isNaN(ambientTemp)) {
+                alert('Sin presión alta: Ingresa la Temperatura Ambiente Exterior para cálculo estimado');
+                return;
+            }
+
+            // Validación de rangos lógicos
+            if (lowPressure <= 0) {
+                alert('La presión baja debe ser un valor positivo');
+                return;
+            }
+
+            if (!estimatedMode && highPressure <= 0) {
+                alert('La presión alta debe ser un valor positivo');
+                return;
+            }
+
+            if (!estimatedMode && highPressure <= lowPressure) {
+                alert('La presión alta debe ser mayor que la presión baja');
+                return;
+            }
+                alert('La presión alta debe ser mayor que la presión baja');
+                return;
+            }
+
+            const data = refrigerantData[refrigerant];
+            
+            if (!data) {
+                alert('Refrigerante no válido');
+                return;
+            }
+            
+            // Calcular temperatura de evaporación mediante interpolación
+            const evapTemp = interpolate(lowPressure, data.low);
+
+            if (evapTemp === null) {
+                alert('Error al calcular temperatura de evaporación. Verifica la presión baja ingresada.');
+                return;
+            }
+
+            // Calcular temperatura de condensación
+            let condTemp;
+            let condensationEstimated = false;
+
+            if (estimatedMode) {
+                // MODO ESTIMADO: Sin presión de alta
+                // Fórmula: Temp. Condensación = Temp. Ambiente + 15°C
+                condTemp = ambientTemp + 15;
+                condensationEstimated = true;
+                console.log(`Modo estimado: Condensación = ${ambientTemp}°C + 15°C = ${condTemp.toFixed(1)}°C`);
+            } else {
+                // MODO NORMAL: Con presión de alta
+                condTemp = interpolate(highPressure, data.high);
+                
+                if (condTemp === null) {
+                    alert('Error al calcular temperatura de condensación. Verifica la presión alta ingresada.');
+                    return;
+                }
+            }
+
+            // Validación lógica de temperaturas
+            if (condTemp <= evapTemp) {
+                alert('ADVERTENCIA: La temperatura de condensación debe ser mayor que la de evaporación. Revisa los valores ingresados.');
+            }
+
+            // Calcular SH y SC con las fórmulas correctas
+            // SH = Temperatura del caño de succión - Temperatura de evaporación
+            // SC = Temperatura de condensación - Temperatura del caño líquido
+            const sh = suctionTemp - evapTemp;
+            const sc = condTemp - liquidTemp;
+
+            // Mostrar resultados con precisión de 1 decimal
+            document.getElementById('evapTemp').innerHTML = evapTemp.toFixed(1) + '<span class="result-unit">°C</span>';
+            
+            // Mostrar condensación con indicador si es estimada
+            if (condensationEstimated) {
+                document.getElementById('condTemp').innerHTML = 
+                    condTemp.toFixed(1) + '<span class="result-unit">°C</span>' +
+                    '<div style="font-size: 10px; color: var(--warning); margin-top: 4px;">⚠️ Estimada (Amb. +15°C)</div>';
+            } else {
+                document.getElementById('condTemp').innerHTML = condTemp.toFixed(1) + '<span class="result-unit">°C</span>';
+            }
+            
+            document.getElementById('shValue').innerHTML = sh.toFixed(1) + '<span class="result-unit">°C</span>';
+            document.getElementById('scValue').innerHTML = sc.toFixed(1) + '<span class="result-unit">°C</span>';
+
+            // Obtener estado de SH y SC
+            const shStatus = getStatus(sh, data.shRange);
+            const scStatus = getStatus(sc, data.scRange);
+            
+            document.getElementById('shStatus').innerHTML = `<span style="color: ${shStatus.color}">${shStatus.text}</span>`;
+            document.getElementById('scStatus').innerHTML = `<span style="color: ${scStatus.color}">${scStatus.text}</span>`;
+
+            // Diagnóstico general del sistema
+            const diagnosis = getDiagnosis(sh, sc, data.shRange, data.scRange);
+            document.getElementById('statusLight').className = `status-light ${diagnosis.light}`;
+            document.getElementById('statusTitle').textContent = diagnosis.title;
+            document.getElementById('statusDesc').textContent = diagnosis.desc;
+            
+            // Agregar nota de modo estimado si corresponde
+            let fullDiagnosisText = diagnosis.fullText;
+            if (condensationEstimated) {
+                fullDiagnosisText = 
+                    `📌 MODO ESTIMADO ACTIVADO\n` +
+                    `Condensación estimada sin presión de alta.\n` +
+                    `Equipo tipo split residencial sin puerto de alta.\n` +
+                    `Temp. Condensación = ${ambientTemp.toFixed(1)}°C (ambiente) + 15°C = ${condTemp.toFixed(1)}°C\n\n` +
+                    `NOTA: Para diagnóstico preciso, se recomienda instalar manómetro en puerto de alta.\n\n` +
+                    `────────────────────────────────────\n\n` +
+                    fullDiagnosisText;
+            }
+            
+            document.getElementById('diagnosisText').textContent = fullDiagnosisText;
+
+            // Crear gráfico comparativo
+            createChart(sh, sc, data.shRange, data.scRange);
+
+            // Mostrar sección de resultados con animación
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.classList.add('active');
+            
+            // Scroll suave hacia los resultados
+            setTimeout(() => {
+                resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+
+            // Log para debugging (puede removerse en producción)
+            console.log('=== RESULTADOS DEL CÁLCULO ===');
+            console.log(`Refrigerante: ${refrigerant}`);
+            console.log(`Presión Baja: ${lowPressure} PSI → Temp. Evaporación: ${evapTemp.toFixed(2)}°C`);
+            if (condensationEstimated) {
+                console.log(`Modo Estimado → Temp. Condensación: ${condTemp.toFixed(2)}°C (Ambiente: ${ambientTemp}°C + 15°C)`);
+            } else {
+                console.log(`Presión Alta: ${highPressure} PSI → Temp. Condensación: ${condTemp.toFixed(2)}°C`);
+            }
+            console.log(`Temp. Caño Succión: ${suctionTemp}°C`);
+            console.log(`Temp. Caño Líquido: ${liquidTemp}°C`);
+            console.log(`SH = ${suctionTemp}°C - ${evapTemp.toFixed(2)}°C = ${sh.toFixed(2)}°C`);
+            console.log(`SC = ${condTemp.toFixed(2)}°C - ${liquidTemp}°C = ${sc.toFixed(2)}°C`);
+            console.log(`Diagnóstico: ${diagnosis.title}`);
+            console.log('==============================');
+        }
+
+        function getStatus(value, range) {
+            const checkIcon = '<svg style="width: 12px; height: 12px; vertical-align: middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+            const alertIcon = '<svg style="width: 12px; height: 12px; vertical-align: middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+            const xIcon = '<svg style="width: 12px; height: 12px; vertical-align: middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+            
+            const minRange = range[0];
+            const maxRange = range[1];
+            
+            // 🟢 NORMAL: Dentro del rango
+            if (value >= minRange && value <= maxRange) {
+                return { 
+                    color: 'var(--success)', 
+                    text: checkIcon + ' Normal',
+                    severity: 'normal'
+                };
+            }
+            
+            // 🔴 CRÍTICO: Fuera del rango por ±5°C o más
+            if (value < minRange - 5 || value > maxRange + 5) {
+                return { 
+                    color: 'var(--danger)', 
+                    text: xIcon + ' Crítico',
+                    severity: 'critical'
+                };
+            }
+            
+            // 🟡 ADVERTENCIA: Fuera del rango pero dentro de ±5°C
+            return { 
+                color: 'var(--warning)', 
+                text: alertIcon + ' Advertencia',
+                severity: 'warning'
+            };
+        }
+
+        function getDiagnosis(sh, sc, shRange, scRange) {
+            // Obtener tipo de sistema del refrigerante actual
+            const refrigerant = document.getElementById('refrigerant').value;
+            const systemType = refrigerantData[refrigerant].type;
+            const refrigerantName = refrigerantData[refrigerant].name;
+            
+            // Mensaje profesional final (OBLIGATORIO en todos los diagnósticos)
+            const PROFESSIONAL_NOTE = "\n\n⚠️ IMPORTANTE: Diagnóstico orientativo. Confirmar con carga por peso y condiciones reales de operación.";
+            
+            // Clasificación de valores con 3 niveles
+            const shOk = sh >= shRange[0] && sh <= shRange[1];
+            const scOk = sc >= scRange[0] && sc <= scRange[1];
+            
+            // Calcular desviaciones
+            const shDeviation = shOk ? 0 : (sh < shRange[0] ? shRange[0] - sh : sh - shRange[1]);
+            const scDeviation = scOk ? 0 : (sc < scRange[0] ? scRange[0] - sc : sc - scRange[1]);
+            
+            // Determinar severidad con 3 niveles
+            let shSeverity = 'normal';
+            let scSeverity = 'normal';
+            let overallSeverity = 'NORMAL';
+            let light = 'green';
+            
+            // SH: Normal / Advertencia (±2-5°C) / Crítico (±5°C+)
+            if (!shOk) {
+                if (shDeviation >= 5 || sh <= 0) {
+                    shSeverity = 'critical';
+                } else {
+                    shSeverity = 'warning';
+                }
+            }
+            
+            // SC: Normal / Advertencia (±2-5°C) / Crítico (±5°C+ o muy negativo)
+            if (!scOk) {
+                if (scDeviation >= 5 || sc < scRange[0] - 5) {
+                    scSeverity = 'critical';
+                } else {
+                    scSeverity = 'warning';
+                }
+            }
+            
+            // Severidad general
+            if (shSeverity === 'critical' || scSeverity === 'critical') {
+                overallSeverity = 'CRÍTICO';
+                light = 'red';
+            } else if (shSeverity === 'warning' || scSeverity === 'warning') {
+                overallSeverity = 'ADVERTENCIA';
+                light = 'yellow';
+            } else {
+                overallSeverity = 'NORMAL';
+                light = 'green';
+            }
+
+            // ===== SISTEMA NORMAL =====
+            if (shOk && scOk) {
+                return {
+                    light: 'green',
+                    title: 'SISTEMA OPERANDO NORMALMENTE',
+                    desc: 'Todos los parámetros dentro de rango',
+                    fullText: `✅ SISTEMA FUNCIONANDO CORRECTAMENTE (${refrigerantName})\n\n` +
+                              `Valores medidos:\n` +
+                              `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]} a ${shRange[1]}°C) ✓\n` +
+                              `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]} a ${scRange[1]}°C) ✓\n\n` +
+                              `No se requieren ajustes. Continúe con el mantenimiento preventivo regular.${PROFESSIONAL_NOTE}`
+                };
+            }
+
+            // ===== DIAGNÓSTICOS POR PATRÓN SH/SC =====
+            
+            const shLow = sh < shRange[0];
+            const shHigh = sh > shRange[1];
+            const scLow = sc < scRange[0];
+            const scHigh = sc > scRange[1];
+
+            // FALTA DE REFRIGERANTE (SH alto + SC bajo)
+            if (shHigh && scLow) {
+                return {
+                    light: light,
+                    title: `FALTA DE REFRIGERANTE [${overallSeverity}]`,
+                    desc: `SH: ${sh.toFixed(1)}°C (ALTO) | SC: ${sc.toFixed(1)}°C (BAJO)`,
+                    fullText: `🔴 DEFICIENCIA DE CARGA DETECTADA\n\n` +
+                              `Refrigerante: ${refrigerantName}\n` +
+                              `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C) → ${shDeviation.toFixed(1)}°C por encima\n` +
+                              `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C) → ${scDeviation.toFixed(1)}°C por debajo\n\n` +
+                              `CAUSAS PROBABLES:\n` +
+                              `• Fuga en conexiones o soldaduras\n` +
+                              `• Microfuga en evaporador/condensador\n` +
+                              `• Carga insuficiente tras mantenimiento\n` +
+                              `• Filtro deshidratador obstruido\n\n` +
+                              `ACCIONES REQUERIDAS:\n` +
+                              `1. Localizar fuga con detector o nitrógeno\n` +
+                              `2. Reparar fuga antes de recargar\n` +
+                              `3. Realizar vacío profundo\n` +
+                              `4. Cargar por peso según fabricante\n` +
+                              `5. Verificar compresor por daños${PROFESSIONAL_NOTE}`
+                };
+            }
+
+            // EXCESO DE REFRIGERANTE (SH bajo + SC alto)
+            if (shLow && scHigh) {
+                return {
+                    light: light,
+                    title: `EXCESO DE REFRIGERANTE [${overallSeverity}]`,
+                    desc: `SH: ${sh.toFixed(1)}°C (BAJO) | SC: ${sc.toFixed(1)}°C (ALTO)`,
+                    fullText: `🟡 SOBRECARGA DE REFRIGERANTE DETECTADA\n\n` +
+                              `Refrigerante: ${refrigerantName}\n` +
+                              `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C) → ${shDeviation.toFixed(1)}°C por debajo\n` +
+                              `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C) → ${scDeviation.toFixed(1)}°C por encima\n\n` +
+                              `${sh <= 2 ? '⚠️ PELIGRO: Riesgo de retorno de líquido al compresor\n\n' : ''}` +
+                              `CAUSAS PROBABLES:\n` +
+                              `• Sobrecarga durante servicio\n` +
+                              `• Condensador sucio o mal ventilado\n` +
+                              `• Temperatura ambiente baja\n` +
+                              `• Flujo de aire deficiente\n\n` +
+                              `ACCIONES REQUERIDAS:\n` +
+                              `1. Recuperar refrigerante excedente\n` +
+                              `2. Ajustar carga por peso\n` +
+                              `3. Limpiar condensador\n` +
+                              `4. Verificar ventilación${PROFESSIONAL_NOTE}`
+                };
+            }
+
+            // RESTRICCIÓN (SH alto + SC alto)
+            if (shHigh && scHigh) {
+                return {
+                    light: 'red',
+                    title: `RESTRICCIÓN EN EL SISTEMA [CRÍTICO]`,
+                    desc: `SH: ${sh.toFixed(1)}°C (ALTO) | SC: ${sc.toFixed(1)}°C (ALTO)`,
+                    fullText: `🔴 OBSTRUCCIÓN DETECTADA EN EL CIRCUITO\n\n` +
+                              `Refrigerante: ${refrigerantName}\n` +
+                              `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C)\n` +
+                              `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C)\n\n` +
+                              `CAUSAS PROBABLES:\n` +
+                              `• Filtro deshidratador saturado\n` +
+                              `• Capilar obstruido (si aplica)\n` +
+                              `• Válvula de expansión trabada\n` +
+                              `• Línea de líquido aplastada\n` +
+                              `• Humedad congelada en válvula\n\n` +
+                              `ACCIONES REQUERIDAS:\n` +
+                              `1. Verificar caída de presión en filtro\n` +
+                              `2. Reemplazar filtro deshidratador\n` +
+                              `3. Inspeccionar válvula de expansión\n` +
+                              `4. Realizar vacío profundo\n` +
+                              `5. Revisar líneas por daños físicos${PROFESSIONAL_NOTE}`
+                };
+            }
+
+            // VÁLVULA TXV ABIERTA / RETORNO LÍQUIDO (SH bajo + SC bajo)
+            if (shLow && scLow) {
+                // Para capilar, puede ser normal
+                if (systemType === "capillary" && sh >= 1 && sc >= -1) {
+                    return {
+                        light: 'yellow',
+                        title: 'VALORES EN LÍMITE INFERIOR [ADVERTENCIA]',
+                        desc: `SH: ${sh.toFixed(1)}°C | SC: ${sc.toFixed(1)}°C`,
+                        fullText: `⚠️ VALORES BAJOS - SISTEMA DE CAPILAR\n\n` +
+                                  `Refrigerante: ${refrigerantName}\n` +
+                                  `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C)\n` +
+                                  `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C)\n\n` +
+                                  `En sistemas de capilar doméstico, estos valores pueden ser aceptables si el equipo enfría correctamente.\n\n` +
+                                  `VERIFICAR:\n` +
+                                  `• Temperatura interior alcanzada\n` +
+                                  `• Formación de escarcha en evaporador\n` +
+                                  `• Temperatura ambiente\n` +
+                                  `• Funcionamiento del compresor${PROFESSIONAL_NOTE}`
+                    };
+                }
+                
+                return {
+                    light: light,
+                    title: `VÁLVULA TXV SOBRE-ALIMENTANDO / RETORNO LÍQUIDO [${overallSeverity}]`,
+                    desc: `SH: ${sh.toFixed(1)}°C (BAJO) | SC: ${sc.toFixed(1)}°C (BAJO)`,
+                    fullText: `⚠️ CONDICIÓN CRÍTICA DETECTADA\n\n` +
+                              `Refrigerante: ${refrigerantName}\n` +
+                              `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C)\n` +
+                              `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C)\n\n` +
+                              `${sh <= 0 ? '🔴 PELIGRO INMEDIATO: Retorno de líquido al compresor - DETENER EQUIPO\n\n' : ''}` +
+                              `CAUSAS PROBABLES:\n` +
+                              `• Válvula de expansión sobre-alimentando\n` +
+                              `• Bulbo sensor descalibrado\n` +
+                              `• Compresor con baja eficiencia\n` +
+                              `• Evaporador con flujo reducido\n` +
+                              `• Carga térmica muy baja\n\n` +
+                              `ACCIONES REQUERIDAS:\n` +
+                              `1. Ajustar válvula de expansión (reducir apertura)\n` +
+                              `2. Verificar bulbo sensor correctamente ubicado\n` +
+                              `3. Medir corriente del compresor\n` +
+                              `4. Revisar filtros de aire\n` +
+                              `5. Evaluar carga térmica real${PROFESSIONAL_NOTE}`
+                };
+            }
+
+            // CASOS INDIVIDUALES
+            
+            // Solo SH fuera de rango
+            if (!shOk && scOk) {
+                const issue = shHigh ? 'ALTO' : 'BAJO';
+                return {
+                    light: light,
+                    title: `SOBRECALENTAMIENTO ${issue} [${overallSeverity}]`,
+                    desc: `SH: ${sh.toFixed(1)}°C | SC: ${sc.toFixed(1)}°C (normal)`,
+                    fullText: `${shHigh ? '🔴' : '🟡'} SOBRECALENTAMIENTO ${issue}\n\n` +
+                              `Refrigerante: ${refrigerantName}\n` +
+                              `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C) → Desviación: ${shDeviation.toFixed(1)}°C\n` +
+                              `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C) ✓\n\n` +
+                              `CAUSAS PROBABLES:\n` +
+                              `${shHigh ? '• Válvula de expansión sub-alimentando\n• Bulbo sensor suelto\n• Carga térmica excesiva\n• Filtro evaporador obstruido' : '• Válvula sobre-alimentando\n• Bulbo descalibrado\n• Carga térmica baja'}\n\n` +
+                              `ACCIONES:\n` +
+                              `${shHigh ? '• Ajustar válvula TXV\n• Revisar bulbo sensor\n• Limpiar filtros' : '• Reducir apertura de válvula\n• Verificar bulbo\n• Revisar carga térmica'}${PROFESSIONAL_NOTE}`
+                };
+            }
+
+            // Solo SC fuera de rango
+            if (shOk && !scOk) {
+                const issue = scHigh ? 'ALTO' : 'BAJO';
+                
+                // Para capilar, SC bajo puede ser normal
+                if (systemType === "capillary" && scLow && sc >= 0) {
+                    return {
+                        light: 'yellow',
+                        title: 'SC EN LÍMITE INFERIOR [ADVERTENCIA]',
+                        desc: `SH: ${sh.toFixed(1)}°C (normal) | SC: ${sc.toFixed(1)}°C`,
+                        fullText: `⚠️ SUBENFRIAMIENTO BAJO - SISTEMA DE CAPILAR\n\n` +
+                                  `Refrigerante: ${refrigerantName}\n` +
+                                  `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C) ✓\n` +
+                                  `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C)\n\n` +
+                                  `SC cercano a 0°C es común en refrigeradores domésticos.\n\n` +
+                                  `VERIFICAR:\n` +
+                                  `• Enfriamiento adecuado del equipo\n` +
+                                  `• Limpieza del condensador\n` +
+                                  `• Temperatura ambiente${PROFESSIONAL_NOTE}`
+                    };
+                }
+                
+                return {
+                    light: light,
+                    title: `SUBENFRIAMIENTO ${issue} [${overallSeverity}]`,
+                    desc: `SH: ${sh.toFixed(1)}°C (normal) | SC: ${sc.toFixed(1)}°C`,
+                    fullText: `${scHigh ? '🟡' : '🔴'} SUBENFRIAMIENTO ${issue}\n\n` +
+                              `Refrigerante: ${refrigerantName}\n` +
+                              `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C) ✓\n` +
+                              `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C) → Desviación: ${scDeviation.toFixed(1)}°C\n\n` +
+                              `CAUSAS PROBABLES:\n` +
+                              `${scHigh ? '• Exceso leve de refrigerante\n• Temperatura ambiente baja\n• Condensador sobredimensionado' : '• Carga insuficiente\n• Condensador sucio\n• Temperatura ambiente alta\n• Ventilador defectuoso'}\n\n` +
+                              `ACCIONES:\n` +
+                              `${scHigh ? '• Recuperar refrigerante si SC > ' + (scRange[1] + 5) + '°C\n• Verificar condiciones ambientales' : '• Limpiar condensador\n• Verificar ventiladores\n• Considerar agregar carga'}${PROFESSIONAL_NOTE}`
+                };
+            }
+
+            // Caso general
+            return {
+                light: light,
+                title: `VERIFICAR SISTEMA [${overallSeverity}]`,
+                desc: `SH: ${sh.toFixed(1)}°C | SC: ${sc.toFixed(1)}°C`,
+                fullText: `⚠️ VALORES FUERA DE ESPECIFICACIÓN\n\n` +
+                          `Refrigerante: ${refrigerantName}\n` +
+                          `• SH: ${sh.toFixed(1)}°C (Rango: ${shRange[0]}-${shRange[1]}°C)\n` +
+                          `• SC: ${sc.toFixed(1)}°C (Rango: ${scRange[0]}-${scRange[1]}°C)\n\n` +
+                          `Inspección completa requerida:\n` +
+                          `• Estabilidad de presiones\n` +
+                          `• Temperatura ambiente\n` +
+                          `• Carga térmica\n` +
+                          `• Estado de componentes${PROFESSIONAL_NOTE}`
+            };
+        }
+
+        function createChart(sh, sc, shRange, scRange) {
+            const ctx = document.getElementById('comparisonChart');
+            
+            if (currentChart) {
+                currentChart.destroy();
+            }
+
+            currentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Sobrecalentamiento (SH)', 'Subenfriamiento (SC)'],
+                    datasets: [
+                        {
+                            label: 'Valor Medido',
+                            data: [sh, sc],
+                            backgroundColor: ['rgba(255, 107, 53, 0.8)', 'rgba(255, 107, 53, 0.8)'],
+                            borderColor: ['rgba(255, 107, 53, 1)', 'rgba(255, 107, 53, 1)'],
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Rango Mínimo',
+                            data: [shRange[0], scRange[0]],
+                            backgroundColor: ['rgba(6, 214, 160, 0.3)', 'rgba(6, 214, 160, 0.3)'],
+                            borderColor: ['rgba(6, 214, 160, 1)', 'rgba(6, 214, 160, 1)'],
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Rango Máximo',
+                            data: [shRange[1], scRange[1]],
+                            backgroundColor: ['rgba(6, 214, 160, 0.3)', 'rgba(6, 214, 160, 0.3)'],
+                            borderColor: ['rgba(6, 214, 160, 1)', 'rgba(6, 214, 160, 1)'],
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#E8E8E8',
+                                font: { size: 12, family: 'Rajdhani' }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#A8A8B0',
+                                font: { size: 11 }
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#E8E8E8',
+                                font: { size: 12, family: 'Rajdhani' }
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function saveToHistory() {
+            const refrigerant = document.getElementById('refrigerant').value;
+            const sh = document.getElementById('shValue').textContent;
+            const sc = document.getElementById('scValue').textContent;
+            const diagnosis = document.getElementById('statusTitle').textContent;
+            
+            const entry = {
+                date: new Date().toLocaleString('es-ES'),
+                refrigerant: refrigerant,
+                sh: sh,
+                sc: sc,
+                diagnosis: diagnosis
+            };
+
+            let history = JSON.parse(localStorage.getItem('hvacHistory') || '[]');
+            history.unshift(entry);
+            history = history.slice(0, 5); // Keep only last 5
+            localStorage.setItem('hvacHistory', JSON.stringify(history));
+            
+            alert('Medición guardada en el historial');
+        }
+
+        function showHistory() {
+            const history = JSON.parse(localStorage.getItem('hvacHistory') || '[]');
+            const historyCard = document.getElementById('historyCard');
+            const historyList = document.getElementById('historyList');
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-dim);">No hay mediciones guardadas</div>';
+            } else {
+                historyList.innerHTML = history.map((entry, index) => `
+                    <div class="history-item">
+                        <div>
+                            <div><span class="history-badge">${entry.refrigerant}</span> - ${entry.date}</div>
+                            <div style="color: var(--text-dim); font-size: 11px; margin-top: 4px;">
+                                SH: ${entry.sh} | SC: ${entry.sc}
+                            </div>
+                        </div>
+                        <div style="font-size: 11px; color: var(--primary);">${entry.diagnosis}</div>
+                    </div>
+                `).join('');
+            }
+            
+            historyCard.style.display = 'block';
+            historyCard.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function clearHistory() {
+            if (confirm('¿Seguro que deseas eliminar todo el historial?')) {
+                localStorage.removeItem('hvacHistory');
+                
+                // Actualizar la vista del historial
+                const historyList = document.getElementById('historyList');
+                historyList.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-dim);">No hay mediciones guardadas</div>';
+                
+                // Ocultar el card después de 2 segundos
+                setTimeout(() => {
+                    document.getElementById('historyCard').style.display = 'none';
+                }, 2000);
+                
+                alert('Historial eliminado correctamente');
+                console.log('Historial limpiado - localStorage actualizado');
+            }
+        }
+
+        async function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+            
+            const refrigerant = document.getElementById('refrigerant').value;
+            const evapTemp = document.getElementById('evapTemp').textContent;
+            const condTemp = document.getElementById('condTemp').textContent;
+            const sh = document.getElementById('shValue').textContent;
+            const sc = document.getElementById('scValue').textContent;
+            const diagnosis = document.getElementById('diagnosisText').textContent;
+            const status = document.getElementById('statusTitle').textContent;
+            
+            pdf.setFontSize(18);
+            pdf.text('HVAC PRO - Reporte de Diagnóstico', 105, 20, { align: 'center' });
+            
+            pdf.setFontSize(12);
+            pdf.text(`Fecha: ${new Date().toLocaleString('es-ES')}`, 20, 40);
+            pdf.text(`Refrigerante: ${refrigerant}`, 20, 50);
+            
+            pdf.setFontSize(14);
+            pdf.text('Temperaturas:', 20, 70);
+            pdf.setFontSize(11);
+            pdf.text(`Evaporación: ${evapTemp}`, 30, 80);
+            pdf.text(`Condensación: ${condTemp}`, 30, 88);
+            
+            pdf.setFontSize(14);
+            pdf.text('Valores Calculados:', 20, 105);
+            pdf.setFontSize(11);
+            pdf.text(`Sobrecalentamiento (SH): ${sh}`, 30, 115);
+            pdf.text(`Subenfriamiento (SC): ${sc}`, 30, 123);
+            
+            pdf.setFontSize(14);
+            pdf.text('Estado del Sistema:', 20, 140);
+            pdf.setFontSize(11);
+            pdf.text(status, 30, 150);
+            
+            pdf.setFontSize(14);
+            pdf.text('Diagnóstico:', 20, 170);
+            pdf.setFontSize(10);
+            const splitDiagnosis = pdf.splitTextToSize(diagnosis, 170);
+            pdf.text(splitDiagnosis, 20, 180);
+            
+            pdf.save(`HVAC_Diagnostico_${new Date().getTime()}.pdf`);
+        }
+
+        // Initialize
+        document.getElementById('refrigerant').dispatchEvent(new Event('change'));
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(registration => {
+                        console.log('Service Worker registrado correctamente:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Error al registrar Service Worker:', error);
+                    });
+            });
+        }
+
+        // Detectar si ya está instalada la PWA
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            window.deferredPrompt = e;
+            console.log('App lista para instalar');
+        });
+
+        // Detectar cuando se instala
+        window.addEventListener('appinstalled', () => {
+            console.log('HVAC Pro instalada correctamente');
+            window.deferredPrompt = null;
+        });
+    </script>
+</body>
+</html>

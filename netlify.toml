@@ -1,0 +1,51 @@
+# Configuración de Netlify para HVAC Pro Calculator
+# https://docs.netlify.com/configure-builds/file-based-configuration/
+
+[build]
+  # Directorio de publicación (donde están los archivos)
+  publish = "."
+  
+  # Comando de build (ninguno necesario para HTML estático)
+  command = ""
+
+[build.environment]
+  # Variables de entorno si las necesitas
+  NODE_VERSION = "18"
+
+# Configuración de PWA
+[[headers]]
+  # Aplicar headers a todos los archivos
+  for = "/*"
+  [headers.values]
+    # Permitir instalación de PWA
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    X-XSS-Protection = "1; mode=block"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  # Headers específicos para Service Worker
+  for = "/service-worker.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    Content-Type = "application/javascript; charset=utf-8"
+
+[[headers]]
+  # Headers para manifest.json
+  for = "/manifest.json"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  # Headers para HTML principal
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Redirecciones y manejo de SPA
+[[redirects]]
+  # Redirigir errores 404 a la app principal para manejo de rutas SPA (si se agregaran)
+  from = "/*"
+  to = "/index.html"
+  status = 200
